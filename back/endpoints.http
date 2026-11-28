@@ -1,0 +1,229 @@
+### =====================================================================
+### PRUEBAS DE ENDPOINTS - SISTEMA WEB DE GESTION DE INCAPACIDADES MEDICAS
+### Compatible con la extension REST Client de VS Code
+### =====================================================================
+
+@authUrl = http://127.0.0.1:8001
+@empleadosUrl = http://127.0.0.1:8002
+@incapacidadesUrl = http://127.0.0.1:8003
+@seguimientoUrl = http://127.0.0.1:8004
+
+# Ejecutar primero "loginAdmin" para poblar @token automaticamente
+@token = {{loginAdmin.response.body.token}}
+
+### =====================================================================
+### 1. MICROSERVICIO ms-auth (Puerto 8001)
+### =====================================================================
+
+### Verificar estado de ms-auth
+GET {{authUrl}}/health
+
+### Iniciar sesion (usuario admin)
+# @name loginAdmin
+POST {{authUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "identificador": "admin",
+    "contrasena": "admin123"
+}
+
+### Iniciar sesion (correo gestion humana)
+POST {{authUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "identificador": "gh@empresa.com",
+    "contrasena": "gh123"
+}
+
+### Validar sesion activa con token
+GET {{authUrl}}/auth/validate
+Authorization: Bearer {{token}}
+
+### Consultar perfil actual
+GET {{authUrl}}/auth/me
+Authorization: Bearer {{token}}
+
+### =====================================================================
+### 2. MICROSERVICIO ms-empleados (Puerto 8002)
+### =====================================================================
+
+### Verificar estado de ms-empleados
+GET {{empleadosUrl}}/health
+
+### Listar todos los empleados
+GET {{empleadosUrl}}/empleados
+Authorization: Bearer {{token}}
+
+### Filtrar empleados por documento, area y estado
+GET {{empleadosUrl}}/empleados?area=Tecnologia&estado=activo
+Authorization: Bearer {{token}}
+
+### Consultar empleado por ID
+GET {{empleadosUrl}}/empleados/1
+Authorization: Bearer {{token}}
+
+### Registrar nuevo empleado
+POST {{empleadosUrl}}/empleados
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "nombres": "Andres",
+    "apellidos": "Gomez",
+    "documento": "1000789123",
+    "correo": "andres@empresa.com",
+    "telefono": "3105551234",
+    "cargo": "Desarrollador",
+    "area": "Tecnologia",
+    "fecha_ingreso": "2025-02-01"
+}
+
+### Editar empleado existente
+PUT {{empleadosUrl}}/empleados/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "nombres": "Carlos",
+    "apellidos": "Ramirez",
+    "documento": "1000123456",
+    "correo": "carlos@empresa.com",
+    "telefono": "3001234567",
+    "cargo": "Analista Senior",
+    "area": "Tecnologia",
+    "fecha_ingreso": "2024-01-15",
+    "estado": "activo"
+}
+
+### Cambiar estado del empleado (activo / inactivo)
+PATCH {{empleadosUrl}}/empleados/2/estado
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "estado": "inactivo"
+}
+
+### Reactivar empleado
+PATCH {{empleadosUrl}}/empleados/2/estado
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "estado": "activo"
+}
+
+### =====================================================================
+### 3. MICROSERVICIO ms-incapacidades (Puerto 8003)
+### =====================================================================
+
+### Verificar estado de ms-incapacidades
+GET {{incapacidadesUrl}}/health
+
+### Listar todas las incapacidades
+GET {{incapacidadesUrl}}/incapacidades
+Authorization: Bearer {{token}}
+
+### Filtrar incapacidades por empleado, fecha, estado y tipo
+GET {{incapacidadesUrl}}/incapacidades?empleado_id=1&estado=aprobada&tipo=enfermedad_general
+Authorization: Bearer {{token}}
+
+### Consultar incapacidad por ID
+GET {{incapacidadesUrl}}/incapacidades/1
+Authorization: Bearer {{token}}
+
+### Registrar nueva incapacidad (calcula dias_incapacidad automaticamente)
+POST {{incapacidadesUrl}}/incapacidades
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "empleado_id": 1,
+    "fecha_inicio": "2026-07-01",
+    "fecha_fin": "2026-07-04",
+    "tipo": "enfermedad_general",
+    "diagnostico_general": "Cuadro gripal agudo",
+    "entidad_medica": "Clinica Central",
+    "observaciones": "Reposo medico general"
+}
+
+### Editar incapacidad (recalcula dias si cambian fechas)
+PUT {{incapacidadesUrl}}/incapacidades/2
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "fecha_inicio": "2026-06-08",
+    "fecha_fin": "2026-06-11",
+    "observaciones": "Extension por control medico",
+    "estado": "en_revision"
+}
+
+### Cambiar estado puntual de incapacidad
+PATCH {{incapacidadesUrl}}/incapacidades/2/estado
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "estado": "aprobada"
+}
+
+### Finalizar incapacidad
+PATCH {{incapacidadesUrl}}/incapacidades/1/finalizar
+Authorization: Bearer {{token}}
+
+### =====================================================================
+### 4. MICROSERVICIO ms-seguimiento (Puerto 8004)
+### =====================================================================
+
+### Verificar estado de ms-seguimiento
+GET {{seguimientoUrl}}/health
+
+### Listar todos los seguimientos
+GET {{seguimientoUrl}}/seguimientos
+Authorization: Bearer {{token}}
+
+### Filtrar seguimientos por incapacidad y estado
+GET {{seguimientoUrl}}/seguimientos?incapacidad_id=1&estado=aprobada
+Authorization: Bearer {{token}}
+
+### Consultar historial cronologico completo de una incapacidad
+GET {{seguimientoUrl}}/seguimientos/incapacidad/1
+Authorization: Bearer {{token}}
+
+### Consultar seguimiento por ID
+GET {{seguimientoUrl}}/seguimientos/1
+Authorization: Bearer {{token}}
+
+### Registrar nuevo seguimiento administrativo
+POST {{seguimientoUrl}}/seguimientos
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "incapacidad_id": 2,
+    "fecha": "2026-06-09",
+    "comentario": "Soportes medicos verificados por gestion humana",
+    "estado": "aprobada",
+    "usuario_responsable": "admin"
+}
+
+### Actualizar estado de incapacidad con trazabilidad automatica
+PATCH {{seguimientoUrl}}/seguimientos/incapacidad/2/estado
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "estado": "finalizada",
+    "comentario": "Cierre administrativo del periodo de incapacidad"
+}
+
+### =====================================================================
+### 5. CIERRE DE SESION (Ejecutar al finalizar las pruebas)
+### =====================================================================
+
+### Cerrar sesion e invalidar token
+POST {{authUrl}}/auth/logout
+Authorization: Bearer {{token}}

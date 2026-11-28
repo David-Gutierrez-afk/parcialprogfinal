@@ -53,11 +53,20 @@ class AuthRepository
                 'token'   => $result['token'],
                 'usuario' => $result['usuario']->toArray(),
             ], 200);
-        } catch (ValidationException $ex) {
-            return $this->responder->error($response, $ex->getMessage(), 422, $ex->getErrors());
-        } catch (AuthenticationException $ex) {
-            return $this->responder->error($response, $ex->getMessage(), $ex->getStatusCode());
-        } catch (Throwable $ex) {
+        } catch (ValidationException $validationException) {
+            return $this->responder->error(
+                $response,
+                $validationException->getMessage(),
+                422,
+                $validationException->getErrors()
+            );
+        } catch (AuthenticationException $authenticationException) {
+            return $this->responder->error(
+                $response,
+                $authenticationException->getMessage(),
+                $authenticationException->getStatusCode()
+            );
+        } catch (Throwable $unexpectedError) {
             return $this->responder->error($response, 'Error interno al iniciar sesión.', 500);
         }
     }
@@ -72,7 +81,7 @@ class AuthRepository
             return $this->responder->success($response, [
                 'mensaje' => 'Sesión cerrada correctamente.',
             ], 200);
-        } catch (Throwable $ex) {
+        } catch (Throwable $unexpectedError) {
             return $this->responder->error($response, 'Error interno al cerrar sesión.', 500);
         }
     }
