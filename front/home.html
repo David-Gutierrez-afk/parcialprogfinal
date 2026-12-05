@@ -358,10 +358,26 @@
 
                     <form id="seguimientoForm" name="seguimientoForm" novalidate>
                         <div class="form-group">
-                            <label for="seguimientoIncapacidadId">Incapacidad asociada *</label>
-                            <select id="seguimientoIncapacidadId" name="incapacidad_id" required>
-                                <option value="">Seleccione una incapacidad...</option>
-                            </select>
+                            <label for="seguimientoIncapacidadBusqueda">Incapacidad asociada *</label>
+                            <input type="hidden" id="seguimientoIncapacidadId" name="incapacidad_id">
+                            <div class="input-with-icon">
+                                <span class="input-leading-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="11" cy="11" r="8"></circle>
+                                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                    </svg>
+                                </span>
+                                <input
+                                    type="search"
+                                    id="seguimientoIncapacidadBusqueda"
+                                    name="incapacidad_busqueda"
+                                    list="seguimientoIncapacidadesDatalist"
+                                    class="input-has-leading"
+                                    placeholder="Busque por #ID, nombre o documento..."
+                                    autocomplete="off"
+                                    required
+                                >
+                            </div>
                         </div>
 
                         <div class="form-group">
@@ -425,11 +441,27 @@
                 <article class="panel-card">
                     <h3 class="panel-title">Historial cronológico por incapacidad</h3>
                     <div class="form-group">
-                        <label for="historialIncapacidadSelect">Consultar historial de incapacidad</label>
-                        <select id="historialIncapacidadSelect" name="historial_incapacidad_id">
-                            <option value="">Seleccione una incapacidad para ver su historial...</option>
-                        </select>
+                        <label for="historialIncapacidadBusqueda">Consultar historial de incapacidad</label>
+                        <div class="input-with-icon">
+                            <span class="input-leading-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="11" cy="11" r="8"></circle>
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                </svg>
+                            </span>
+                            <input
+                                type="search"
+                                id="historialIncapacidadBusqueda"
+                                name="historial_incapacidad_busqueda"
+                                list="seguimientoIncapacidadesDatalist"
+                                class="input-has-leading"
+                                placeholder="Busque por #ID, empleado o documento..."
+                                autocomplete="off"
+                            >
+                        </div>
                     </div>
+
+                    <datalist id="seguimientoIncapacidadesDatalist"></datalist>
 
                     <div id="historialResumenIncapacidad" class="detail-summary-grid is-hidden"></div>
 
@@ -449,9 +481,22 @@
                     </div>
 
                     <form id="seguimientosFilterForm" name="seguimientosFilterForm" class="table-toolbar-controls" novalidate>
-                        <select id="filtroSeguimientoIncapacidad" name="incapacidad_id" class="toolbar-select" aria-label="Filtrar por incapacidad">
-                            <option value="">Todas las incapacidades</option>
-                        </select>
+                        <div class="toolbar-input-wrap">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="11" cy="11" r="8"></circle>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                            </svg>
+                            <input
+                                type="search"
+                                id="filtroSeguimientoIncapacidad"
+                                name="incapacidad_busqueda"
+                                list="seguimientoIncapacidadesDatalist"
+                                class="toolbar-input"
+                                aria-label="Buscar por incapacidad o empleado"
+                                placeholder="Empleado, doc. o #ID..."
+                                autocomplete="off"
+                            >
+                        </div>
 
                         <select id="filtroSeguimientoEstado" name="estado" class="toolbar-select" aria-label="Filtrar por estado">
                             <option value="">Todos los estados</option>
@@ -631,10 +676,27 @@
 
                 <div class="form-grid">
                     <div class="form-group form-group-full">
-                        <label for="incapacidadEmpleadoId">Empleado *</label>
-                        <select id="incapacidadEmpleadoId" name="empleado_id" required>
-                            <option value="">Seleccione un empleado...</option>
-                        </select>
+                        <label for="incapacidadEmpleadoBusqueda">Empleado *</label>
+                        <input type="hidden" id="incapacidadEmpleadoId" name="empleado_id">
+                        <div class="input-with-icon">
+                            <span class="input-leading-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="11" cy="11" r="8"></circle>
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                </svg>
+                            </span>
+                            <input
+                                type="search"
+                                id="incapacidadEmpleadoBusqueda"
+                                name="empleado_busqueda"
+                                list="incapacidadFormEmpleadosDatalist"
+                                class="input-has-leading"
+                                placeholder="Busque por nombre, apellido o documento..."
+                                autocomplete="off"
+                                required
+                            >
+                        </div>
+                        <datalist id="incapacidadFormEmpleadosDatalist"></datalist>
                     </div>
 
                     <div class="form-group">

@@ -13,20 +13,23 @@ export function createSeguimientoModule(globalAlertContainer) {
     const refreshButton = document.getElementById("refreshSeguimientoButton");
     const seguimientoForm = document.forms.seguimientoForm;
     const seguimientoFormAlert = document.getElementById("seguimientoFormAlert");
-    const seguimientoIncapacidadSelect = document.getElementById("seguimientoIncapacidadId");
+    const seguimientoIncapacidadHidden = document.getElementById("seguimientoIncapacidadId");
+    const seguimientoIncapacidadInput = document.getElementById("seguimientoIncapacidadBusqueda");
     const saveSeguimientoButton = document.getElementById("saveSeguimientoButton");
 
-    const historialIncapacidadSelect = document.getElementById("historialIncapacidadSelect");
+    const historialIncapacidadInput = document.getElementById("historialIncapacidadBusqueda");
+    const incapacidadesDatalist = document.getElementById("seguimientoIncapacidadesDatalist");
     const historialResumenContainer = document.getElementById("historialResumenIncapacidad");
     const timelineList = document.getElementById("seguimientoTimelineList");
 
     const filterForm = document.forms.seguimientosFilterForm;
-    const filterIncapacidadSelect = document.getElementById("filtroSeguimientoIncapacidad");
+    const filterIncapacidadInput = document.getElementById("filtroSeguimientoIncapacidad");
     const clearFiltersButton = document.getElementById("clearSeguimientosFiltersButton");
     const tableBody = document.getElementById("seguimientosTableBody");
 
     let empleadosById = new Map();
     let incapacidadesById = new Map();
+    let cachedIncapacidades = [];
     let selectedHistoryIncapacidadId = "";
 
     function formatEmpleadoName(empleadoId) {
@@ -38,53 +41,70 @@ export function createSeguimientoModule(globalAlertContainer) {
     }
 
     function formatIncapacidadOptionLabel(incapacidad) {
+        const empleado = empleadosById.get(Number(incapacidad.empleado_id));
         const empleadoName = formatEmpleadoName(incapacidad.empleado_id);
+        const docFragment = empleado ? ` (Doc. ${empleado.documento})` : "";
         const estadoLabel = ESTADO_LABELS[incapacidad.estado] || incapacidad.estado;
-        return `#${incapacidad.id} — ${empleadoName} (${incapacidad.fecha_inicio} a ${incapacidad.fecha_fin}) [${estadoLabel}]`;
+        return `#${incapacidad.id} — ${empleadoName}${docFragment} | ${incapacidad.fecha_inicio} a ${incapacidad.fecha_fin} [${estadoLabel}]`;
     }
 
-    function populateIncapacidadSelectors(incapacidadesList) {
-        const previousFormValue = seguimientoIncapacidadSelect.value;
-        const previousHistoryValue = selectedHistoryIncapacidadId || historialIncapacidadSelect.value;
-        const previousFilterValue = filterIncapacidadSelect.value;
+    function populateIncapacidadDatalist(incapacidadesList) {
+        incapacidadesDatalist.textContent = "";
 
-        const targets = [
-            {
-                select: seguimientoIncapacidadSelect,
-                placeholder: "Seleccione una incapacidad...",
-                previousValue: previousFormValue,
-            },
-            {
-                select: historialIncapacidadSelect,
-                placeholder: "Seleccione una incapacidad para ver su historial...",
-                previousValue: previousHistoryValue,
-            },
-            {
-                select: filterIncapacidadSelect,
-                placeholder: "Todas las incapacidades",
-                previousValue: previousFilterValue,
-            },
-        ];
-
-        targets.forEach(({ select, placeholder, previousValue }) => {
-            select.textContent = "";
-
-            const defaultOption = document.createElement("option");
-            defaultOption.value = "";
-            defaultOption.textContent = placeholder;
-            select.appendChild(defaultOption);
-
-            incapacidadesList.forEach((incapacidad) => {
-                const optionElement = document.createElement("option");
-                optionElement.value = String(incapacidad.id);
-                optionElement.textContent = formatIncapacidadOptionLabel(incapacidad);
-                select.appendChild(optionElement);
-            });
-
-            if (previousValue && incapacidadesById.has(Number(previousValue))) {
-                select.value = String(previousValue);
-            }
+        incapacidadesList.forEach((incapacidad) => {
+            const optionElement = document.createElement("option");
+            optionElement.value = formatIncapacidadOptionLabel(incapacidad);
+            incapacidadesDatalist.appendChild(optionElement);
         });
+    }
+
+    function resolveMatchingIncapacidadIds(rawSearchText) {
+        const normalizedQuery = rawSearchText.trim().toLowerCase();
+        if (!normalizedQuery) {
+            return null;
+        }
+
+        const idPrefixMatch = normalizedQuery.match(/^#?(\d+)\b/);
+        if (idPrefixMatch) {
+            const directId = Number(idPrefixMatch[1]);
+            if (incapacidadesById.has(directId)) {
+                return [directId];
+            }
+        }
+
+        const exactOptionMatch = cachedIncapacidades.find(
+            (incapacidad) => formatIncapacidadOptionLabel(incapacidad).toLowerCase() === normalizedQuery
+        );
+        if (exactOptionMatch) {
+            return [Number(exactOptionMatch.id)];
+        }
+
+        return cachedIncapacidades
+            .filter((incapacidad) => {
+                const label = formatIncapacidadOptionLabel(incapacidad).toLowerCase();
+                return label.includes(normalizedQuery);
+            })
+            .map((incapacidad) => Number(incapacidad.id));
+    }
+
+    function resolveSingleIncapacidadId(rawSearchText) {
+        const matches = resolveMatchingIncapacidadIds(rawSearchText);
+        if (Array.isArray(matches) && matches.length === 1) {
+            return matches[0];
+        }
+        return 0;
+    }
+
+    function syncIncapacidadInputDisplay(inputElement, incapacidadId) {
+        if (!incapacidadId) {
+            inputElement.value = "";
+            return;
+        }
+
+        const incapacidad = incapacidadesById.get(Number(incapacidadId));
+        inputElement.value = incapacidad
+            ? formatIncapacidadOptionLabel(incapacidad)
+            : `#${incapacidadId}`;
     }
 
     async function loadCatalogs() {
@@ -95,7 +115,7 @@ export function createSeguimientoModule(globalAlertContainer) {
             ]);
 
             const empleadosList = Array.isArray(empleadosResponse.data) ? empleadosResponse.data : [];
-            const incapacidadesList = Array.isArray(incapacidadesResponse.data)
+            cachedIncapacidades = Array.isArray(incapacidadesResponse.data)
                 ? incapacidadesResponse.data
                 : [];
 
@@ -103,10 +123,10 @@ export function createSeguimientoModule(globalAlertContainer) {
                 empleadosList.map((empleado) => [Number(empleado.id), empleado])
             );
             incapacidadesById = new Map(
-                incapacidadesList.map((incapacidad) => [Number(incapacidad.id), incapacidad])
+                cachedIncapacidades.map((incapacidad) => [Number(incapacidad.id), incapacidad])
             );
 
-            populateIncapacidadSelectors(incapacidadesList);
+            populateIncapacidadDatalist(cachedIncapacidades);
         } catch (catalogError) {
             showAlert(
                 globalAlertContainer,
@@ -226,7 +246,7 @@ export function createSeguimientoModule(globalAlertContainer) {
         if (!selectedHistoryIncapacidadId) {
             historialResumenContainer.classList.add("is-hidden");
             renderEmptyTimeline(
-                "Seleccione una incapacidad para visualizar su historial de cambios y observaciones."
+                "Busque y seleccione una incapacidad para visualizar su historial de cambios y observaciones."
             );
             return;
         }
@@ -250,15 +270,14 @@ export function createSeguimientoModule(globalAlertContainer) {
         }
     }
 
-    function buildFilterQueryString() {
+    function buildFilterQueryString(matchingIncapacidadIds) {
         const params = new URLSearchParams();
-        const incapacidadId = filterForm.incapacidad_id.value.trim();
         const estado = filterForm.estado.value.trim();
         const usuarioResponsable = filterForm.usuario_responsable.value.trim();
         const fecha = filterForm.fecha.value.trim();
 
-        if (incapacidadId) {
-            params.set("incapacidad_id", incapacidadId);
+        if (Array.isArray(matchingIncapacidadIds) && matchingIncapacidadIds.length === 1) {
+            params.set("incapacidad_id", String(matchingIncapacidadIds[0]));
         }
         if (estado) {
             params.set("estado", estado);
@@ -322,14 +341,28 @@ export function createSeguimientoModule(globalAlertContainer) {
     }
 
     async function loadSeguimientosList() {
-        renderEmptyTableRow("Cargando seguimientos...");
+        const searchText = filterIncapacidadInput.value.trim();
+        const matchingIncapacidadIds = resolveMatchingIncapacidadIds(searchText);
+
+        if (Array.isArray(matchingIncapacidadIds) && matchingIncapacidadIds.length === 0) {
+            renderSeguimientosTable([]);
+            return;
+        }
 
         try {
-            const queryString = buildFilterQueryString();
+            const queryString = buildFilterQueryString(matchingIncapacidadIds);
             const responseData = await HttpClient.get(
                 `${API_URLS.SEGUIMIENTO}/seguimientos${queryString}`
             );
-            const seguimientosList = Array.isArray(responseData.data) ? responseData.data : [];
+            let seguimientosList = Array.isArray(responseData.data) ? responseData.data : [];
+
+            if (Array.isArray(matchingIncapacidadIds) && matchingIncapacidadIds.length > 1) {
+                const allowedIds = new Set(matchingIncapacidadIds);
+                seguimientosList = seguimientosList.filter((item) =>
+                    allowedIds.has(Number(item.incapacidad_id))
+                );
+            }
+
             renderSeguimientosTable(seguimientosList);
         } catch (listError) {
             renderEmptyTableRow("Error al consultar los seguimientos.");
@@ -346,7 +379,7 @@ export function createSeguimientoModule(globalAlertContainer) {
         const errors = {};
 
         if (!payload.incapacidad_id) {
-            errors.incapacidad_id = "Debe seleccionar una incapacidad asociada.";
+            errors.incapacidad_id = "Debe buscar y seleccionar una incapacidad válida de la lista.";
         }
         if (!payload.fecha) {
             errors.fecha = "La fecha del seguimiento es obligatoria.";
@@ -370,9 +403,11 @@ export function createSeguimientoModule(globalAlertContainer) {
         clearAlert(globalAlertContainer);
 
         const accion = seguimientoForm.accion.value;
-        const incapacidadId = Number(seguimientoForm.incapacidad_id.value) || 0;
+        const resolvedId = resolveSingleIncapacidadId(seguimientoIncapacidadInput.value);
+        seguimientoIncapacidadHidden.value = resolvedId ? String(resolvedId) : "";
+
         const payload = {
-            incapacidad_id: incapacidadId,
+            incapacidad_id: resolvedId,
             fecha: seguimientoForm.fecha.value.trim(),
             estado: seguimientoForm.estado.value.trim(),
             usuario_responsable: seguimientoForm.usuario_responsable.value.trim(),
@@ -395,7 +430,7 @@ export function createSeguimientoModule(globalAlertContainer) {
         try {
             const responseData = accion === "actualizar_estado"
                 ? await HttpClient.patch(
-                    `${API_URLS.SEGUIMIENTO}/seguimientos/incapacidad/${incapacidadId}/estado`,
+                    `${API_URLS.SEGUIMIENTO}/seguimientos/incapacidad/${resolvedId}/estado`,
                     {
                         estado: payload.estado,
                         comentario: payload.comentario,
@@ -412,14 +447,15 @@ export function createSeguimientoModule(globalAlertContainer) {
             );
 
             seguimientoForm.comentario.value = "";
-            selectedHistoryIncapacidadId = String(incapacidadId);
+            selectedHistoryIncapacidadId = String(resolvedId);
 
             await loadCatalogs();
-            seguimientoIncapacidadSelect.value = String(incapacidadId);
-            historialIncapacidadSelect.value = String(incapacidadId);
+            seguimientoIncapacidadHidden.value = String(resolvedId);
+            syncIncapacidadInputDisplay(seguimientoIncapacidadInput, resolvedId);
+            syncIncapacidadInputDisplay(historialIncapacidadInput, resolvedId);
 
             await Promise.all([
-                loadHistoryByIncapacidad(incapacidadId),
+                loadHistoryByIncapacidad(resolvedId),
                 loadSeguimientosList(),
             ]);
         } catch (saveError) {
@@ -440,12 +476,13 @@ export function createSeguimientoModule(globalAlertContainer) {
 
         if (preselectedIncapacidadId) {
             selectedHistoryIncapacidadId = String(preselectedIncapacidadId);
-            seguimientoIncapacidadSelect.value = selectedHistoryIncapacidadId;
-            historialIncapacidadSelect.value = selectedHistoryIncapacidadId;
+            seguimientoIncapacidadHidden.value = selectedHistoryIncapacidadId;
+            syncIncapacidadInputDisplay(seguimientoIncapacidadInput, preselectedIncapacidadId);
+            syncIncapacidadInputDisplay(historialIncapacidadInput, preselectedIncapacidadId);
         } else if (!selectedHistoryIncapacidadId && incapacidadesById.size > 0) {
             const firstIncapacidadId = String(incapacidadesById.keys().next().value);
             selectedHistoryIncapacidadId = firstIncapacidadId;
-            historialIncapacidadSelect.value = firstIncapacidadId;
+            syncIncapacidadInputDisplay(historialIncapacidadInput, firstIncapacidadId);
         }
 
         await Promise.all([
@@ -463,17 +500,32 @@ export function createSeguimientoModule(globalAlertContainer) {
 
         seguimientoForm.addEventListener("submit", handleSeguimientoSubmit);
 
-        seguimientoIncapacidadSelect.addEventListener("change", () => {
-            const chosenId = seguimientoIncapacidadSelect.value;
+        const handleFormIncapacidadSelection = () => {
+            const chosenId = resolveSingleIncapacidadId(seguimientoIncapacidadInput.value);
+            seguimientoIncapacidadHidden.value = chosenId ? String(chosenId) : "";
             if (chosenId) {
-                historialIncapacidadSelect.value = chosenId;
+                syncIncapacidadInputDisplay(historialIncapacidadInput, chosenId);
                 loadHistoryByIncapacidad(chosenId);
             }
-        });
+        };
 
-        historialIncapacidadSelect.addEventListener("change", () => {
-            loadHistoryByIncapacidad(historialIncapacidadSelect.value);
-        });
+        seguimientoIncapacidadInput.addEventListener("change", handleFormIncapacidadSelection);
+        seguimientoIncapacidadInput.addEventListener("input", debounce(handleFormIncapacidadSelection, 250));
+
+        const handleHistorySearch = () => {
+            const rawText = historialIncapacidadInput.value.trim();
+            if (!rawText) {
+                loadHistoryByIncapacidad("");
+                return;
+            }
+            const chosenId = resolveSingleIncapacidadId(rawText);
+            if (chosenId && String(chosenId) !== selectedHistoryIncapacidadId) {
+                loadHistoryByIncapacidad(chosenId);
+            }
+        };
+
+        historialIncapacidadInput.addEventListener("change", handleHistorySearch);
+        historialIncapacidadInput.addEventListener("input", debounce(handleHistorySearch, 250));
 
         const triggerLiveList = debounce(() => {
             clearAlert(globalAlertContainer);
@@ -490,7 +542,8 @@ export function createSeguimientoModule(globalAlertContainer) {
             triggerImmediateList();
         });
 
-        filterForm.incapacidad_id.addEventListener("change", triggerImmediateList);
+        filterIncapacidadInput.addEventListener("input", triggerLiveList);
+        filterIncapacidadInput.addEventListener("change", triggerImmediateList);
         filterForm.estado.addEventListener("change", triggerImmediateList);
         filterForm.fecha.addEventListener("change", triggerImmediateList);
         filterForm.usuario_responsable.addEventListener("input", triggerLiveList);

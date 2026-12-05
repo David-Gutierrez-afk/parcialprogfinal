@@ -50,7 +50,9 @@ export function createIncapacidadesModule(globalAlertContainer, options = {}) {
     const incapacidadModalTitle = document.getElementById("incapacidadModalTitle");
     const incapacidadModalAlert = document.getElementById("incapacidadModalAlert");
     const incapacidadForm = document.forms.incapacidadForm;
-    const incapacidadEmpleadoSelect = document.getElementById("incapacidadEmpleadoId");
+    const incapacidadEmpleadoHidden = document.getElementById("incapacidadEmpleadoId");
+    const incapacidadEmpleadoSearchInput = document.getElementById("incapacidadEmpleadoBusqueda");
+    const incapacidadFormDatalist = document.getElementById("incapacidadFormEmpleadosDatalist");
     const incapacidadEstadoGroup = document.getElementById("incapacidadEstadoGroup");
     const incapacidadDiasPreview = document.getElementById("incapacidadDiasPreview");
     const saveIncapacidadButton = document.getElementById("saveIncapacidadButton");
@@ -85,13 +87,13 @@ export function createIncapacidadesModule(globalAlertContainer, options = {}) {
         });
     }
 
-    function populateFormEmpleadoSelect(onlyActive, selectedId = "") {
-        incapacidadEmpleadoSelect.textContent = "";
+    function formatFormEmpleadoOption(empleado) {
+        const inactiveSuffix = empleado.estado === "inactivo" ? " [Inactivo]" : "";
+        return `${empleado.nombres} ${empleado.apellidos} — Doc. ${empleado.documento}${inactiveSuffix}`;
+    }
 
-        const placeholderOption = document.createElement("option");
-        placeholderOption.value = "";
-        placeholderOption.textContent = "Seleccione un empleado...";
-        incapacidadEmpleadoSelect.appendChild(placeholderOption);
+    function populateFormEmpleadoDatalist(onlyActive, selectedId = "") {
+        incapacidadFormDatalist.textContent = "";
 
         const sourceList = onlyActive
             ? cachedEmpleados.filter((empleado) => empleado.estado === "activo")
@@ -99,13 +101,48 @@ export function createIncapacidadesModule(globalAlertContainer, options = {}) {
 
         sourceList.forEach((empleado) => {
             const optionElement = document.createElement("option");
-            optionElement.value = String(empleado.id);
-            const inactiveSuffix = empleado.estado === "inactivo" ? " [Inactivo]" : "";
-            optionElement.textContent = `${empleado.nombres} ${empleado.apellidos} — Doc. ${empleado.documento}${inactiveSuffix}`;
-            incapacidadEmpleadoSelect.appendChild(optionElement);
+            optionElement.value = formatFormEmpleadoOption(empleado);
+            incapacidadFormDatalist.appendChild(optionElement);
         });
 
-        incapacidadEmpleadoSelect.value = selectedId ? String(selectedId) : "";
+        if (selectedId) {
+            const selectedEmpleado = empleadosById.get(Number(selectedId));
+            incapacidadEmpleadoHidden.value = String(selectedId);
+            incapacidadEmpleadoSearchInput.value = selectedEmpleado
+                ? formatFormEmpleadoOption(selectedEmpleado)
+                : `Empleado #${selectedId}`;
+        } else {
+            incapacidadEmpleadoHidden.value = "";
+            incapacidadEmpleadoSearchInput.value = "";
+        }
+    }
+
+    function resolveSelectedActiveEmpleadoId(rawInputText) {
+        const normalizedText = rawInputText.trim().toLowerCase();
+        if (!normalizedText) {
+            return 0;
+        }
+
+        const activeEmpleados = cachedEmpleados.filter((empleado) => empleado.estado === "activo");
+
+        const exactMatch = activeEmpleados.find((empleado) => {
+            const formatted = formatFormEmpleadoOption(empleado).toLowerCase();
+            const docOnly = String(empleado.documento || "").toLowerCase();
+            const fullName = `${empleado.nombres} ${empleado.apellidos}`.toLowerCase();
+            return formatted === normalizedText || docOnly === normalizedText || fullName === normalizedText;
+        });
+
+        if (exactMatch) {
+            return Number(exactMatch.id);
+        }
+
+        const partialMatches = activeEmpleados.filter((empleado) => {
+            const fullName = `${empleado.nombres} ${empleado.apellidos}`.toLowerCase();
+            const docOnly = String(empleado.documento || "").toLowerCase();
+            return fullName.includes(normalizedText) || docOnly.includes(normalizedText);
+        });
+
+        return partialMatches.length === 1 ? Number(partialMatches[0].id) : 0;
     }
 
     async function loadEmpleadosCatalog() {
@@ -403,8 +440,8 @@ export function createIncapacidadesModule(globalAlertContainer, options = {}) {
         clearAlert(incapacidadModalAlert);
         incapacidadForm.reset();
         incapacidadForm.id.value = "";
-        populateFormEmpleadoSelect(true);
-        incapacidadEmpleadoSelect.disabled = false;
+        populateFormEmpleadoDatalist(true);
+        incapacidadEmpleadoSearchInput.disabled = false;
 
         incapacidadModalTitle.textContent = "Registrar incapacidad médica";
         saveIncapacidadButton.textContent = "Registrar incapacidad";
@@ -417,8 +454,8 @@ export function createIncapacidadesModule(globalAlertContainer, options = {}) {
         clearAlert(incapacidadModalAlert);
         incapacidadForm.reset();
         incapacidadForm.id.value = String(incapacidad.id);
-        populateFormEmpleadoSelect(false, incapacidad.empleado_id);
-        incapacidadEmpleadoSelect.disabled = true;
+        populateFormEmpleadoDatalist(false, incapacidad.empleado_id);
+        incapacidadEmpleadoSearchInput.disabled = true;
 
         incapacidadForm.fecha_inicio.value = incapacidad.fecha_inicio || "";
         incapacidadForm.fecha_fin.value = incapacidad.fecha_fin || "";
@@ -496,7 +533,9 @@ export function createIncapacidadesModule(globalAlertContainer, options = {}) {
         if (isEditing) {
             payload.estado = incapacidadForm.estado.value.trim();
         } else {
-            payload.empleado_id = Number(incapacidadForm.empleado_id.value) || 0;
+            const resolvedEmpleadoId = resolveSelectedActiveEmpleadoId(incapacidadEmpleadoSearchInput.value);
+            incapacidadEmpleadoHidden.value = resolvedEmpleadoId ? String(resolvedEmpleadoId) : "";
+            payload.empleado_id = resolvedEmpleadoId;
         }
 
         const clientErrors = validateIncapacidadPayload(payload, isEditing);
@@ -602,6 +641,10 @@ export function createIncapacidadesModule(globalAlertContainer, options = {}) {
         cancelIncapacidadModalButton.addEventListener("click", () => closeModal(incapacidadModal));
         incapacidadForm.fecha_inicio.addEventListener("change", updateDaysPreview);
         incapacidadForm.fecha_fin.addEventListener("change", updateDaysPreview);
+        incapacidadEmpleadoSearchInput.addEventListener("input", () => {
+            const resolvedId = resolveSelectedActiveEmpleadoId(incapacidadEmpleadoSearchInput.value);
+            incapacidadEmpleadoHidden.value = resolvedId ? String(resolvedId) : "";
+        });
         incapacidadForm.addEventListener("submit", handleIncapacidadSubmit);
 
         closeFinalizeModalButton.addEventListener("click", () => {
