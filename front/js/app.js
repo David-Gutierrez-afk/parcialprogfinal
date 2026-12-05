@@ -6,12 +6,19 @@ import { createSeguimientoModule } from "./seguimiento.js";
 import { SessionManager } from "./session.js";
 import { clearAlert, showAlert } from "./uiFeedback.js";
 
+const VALID_MODULES = ["empleados", "incapacidades", "seguimiento"];
+
 const sessionUserName = document.getElementById("sessionUserName");
 const sessionUserRole = document.getElementById("sessionUserRole");
 const logoutButton = document.getElementById("logoutButton");
 const globalAlert = document.getElementById("globalAlert");
 const navigationTabs = Array.from(document.querySelectorAll("[data-module-tab]"));
 const moduleSections = Array.from(document.querySelectorAll("[data-module-section]"));
+
+function resolveModuleFromHash() {
+    const hashValue = window.location.hash.replace(/^#/, "").trim().toLowerCase();
+    return VALID_MODULES.includes(hashValue) ? hashValue : "empleados";
+}
 
 function renderSessionHeader(usuario) {
     sessionUserName.textContent = usuario.nombre || usuario.usuario || "Usuario";
@@ -79,29 +86,51 @@ async function initializeApplication() {
     const seguimientoModule = createSeguimientoModule(globalAlert);
     const incapacidadesModule = createIncapacidadesModule(globalAlert, {
         onOpenSeguimiento: (incapacidadId) => {
+            window.history.replaceState(null, "", "#seguimiento");
             activateModuleTab("seguimiento");
             seguimientoModule.openForIncapacidad(incapacidadId);
         },
     });
 
-    navigationTabs.forEach((tabElement) => {
-        tabElement.addEventListener("click", () => {
-            const selectedModule = tabElement.dataset.moduleTab;
-            activateModuleTab(selectedModule);
+    async function loadModuleByName(moduleName) {
+        activateModuleTab(moduleName);
 
-            if (selectedModule === "empleados") {
-                empleadosModule.load();
-            } else if (selectedModule === "incapacidades") {
-                incapacidadesModule.load();
-            } else if (selectedModule === "seguimiento") {
-                seguimientoModule.load();
+        if (moduleName === "empleados") {
+            await empleadosModule.load();
+        } else if (moduleName === "incapacidades") {
+            await incapacidadesModule.load();
+        } else if (moduleName === "seguimiento") {
+            await seguimientoModule.load();
+        }
+    }
+
+    navigationTabs.forEach((tabElement) => {
+        tabElement.addEventListener("click", (clickEvent) => {
+            // Permitir Ctrl+clic, Cmd+clic, Shift+clic o clic central para abrir en nueva pestaña
+            if (
+                clickEvent.ctrlKey ||
+                clickEvent.metaKey ||
+                clickEvent.shiftKey ||
+                clickEvent.button !== 0
+            ) {
+                return;
             }
+
+            clickEvent.preventDefault();
+            const selectedModule = tabElement.dataset.moduleTab;
+            window.history.pushState(null, "", `#${selectedModule}`);
+            loadModuleByName(selectedModule);
         });
+    });
+
+    window.addEventListener("hashchange", () => {
+        loadModuleByName(resolveModuleFromHash());
     });
 
     logoutButton.addEventListener("click", handleLogout);
 
-    await empleadosModule.load();
+    const initialModule = resolveModuleFromHash();
+    await loadModuleByName(initialModule);
 }
 
 initializeApplication();

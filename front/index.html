@@ -3,55 +3,136 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Iniciar Sesión — Gestión de Incapacidades Médicas</title>
+    <title>Iniciar Sesión — Corporate Solutions</title>
     <link rel="stylesheet" href="css/styles.css">
 </head>
 <body class="login-page">
-    <main class="login-card">
-        <header class="login-brand">
-            <span class="login-brand-tag">Corporate Solutions</span>
-            <h1>Gestión de Incapacidades</h1>
-            <p>Ingrese sus credenciales para acceder a la plataforma administrativa.</p>
-        </header>
+    <div class="login-split">
+        <!-- Panel izquierdo: Identidad visual y propuesta de valor -->
+        <aside class="login-hero" aria-label="Información de la plataforma">
+            <div class="login-hero-inner">
+                <div class="hero-logo">
+                    <span class="hero-logo-mark" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 2L4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3z"></path>
+                            <path d="M12 8v8"></path>
+                            <path d="M8 12h8"></path>
+                        </svg>
+                    </span>
+                    <div class="hero-logo-text">
+                        <span class="hero-company">Corporate Solutions</span>
+                        <span class="hero-sub">Plataforma Empresarial</span>
+                    </div>
+                </div>
 
-        <div id="loginAlert" class="alert is-hidden" role="alert"></div>
+                <div class="hero-content">
+                    <h1>Control centralizado de incapacidades médicas</h1>
+                    <p class="hero-description">
+                        Administre empleados, registre incapacidades con cálculo automático de días
+                        y mantenga la trazabilidad administrativa en un solo lugar.
+                    </p>
 
-        <form id="loginForm" name="loginForm" novalidate>
-            <div class="form-group">
-                <label for="identificador">Usuario o correo electrónico</label>
-                <input
-                    type="text"
-                    id="identificador"
-                    name="identificador"
-                    autocomplete="username"
-                    placeholder="Ej. admin o admin@empresa.com"
-                    required
-                >
+                    <ul class="hero-features">
+                        <li>
+                            <span class="hero-feature-dot" aria-hidden="true"></span>
+                            Validación automática de fechas, cruces y días de reposo
+                        </li>
+                        <li>
+                            <span class="hero-feature-dot" aria-hidden="true"></span>
+                            Historial cronológico de estados y seguimiento operativo
+                        </li>
+                        <li>
+                            <span class="hero-feature-dot" aria-hidden="true"></span>
+                            Acceso protegido
+                        </li>
+                    </ul>
+                </div>
             </div>
+        </aside>
 
-            <div class="form-group">
-                <label for="contrasena">Contraseña</label>
-                <input
-                    type="password"
-                    id="contrasena"
-                    name="contrasena"
-                    autocomplete="current-password"
-                    placeholder="Ingrese su contraseña"
-                    required
-                >
+        <!-- Panel derecho: Formulario limpio sobre fondo blanco -->
+        <main class="login-panel">
+            <div class="login-form-container">
+                <header class="login-form-header">
+                    <h2>Bienvenido de nuevo</h2>
+                    <p>Ingrese sus credenciales corporativas para acceder al sistema.</p>
+                </header>
+
+                <div id="loginAlert" class="alert is-hidden" role="alert"></div>
+
+                <form id="loginForm" name="loginForm" novalidate>
+                    <div class="form-group">
+                        <label for="identificador">Usuario o correo electrónico</label>
+                        <div class="input-with-icon">
+                            <span class="input-leading-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                    <circle cx="12" cy="7" r="4"></circle>
+                                </svg>
+                            </span>
+                            <input
+                                type="text"
+                                id="identificador"
+                                name="identificador"
+                                class="input-has-leading"
+                                autocomplete="username"
+                                placeholder="Ingrese su usuario o correo"
+                                required
+                            >
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label for="contrasena">Contraseña</label>
+                            <a href="#recuperar" id="forgotPasswordLink" class="forgot-link">
+                                ¿Olvidaste tu contraseña?
+                            </a>
+                        </div>
+                        <div class="input-with-icon">
+                            <span class="input-leading-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                                </svg>
+                            </span>
+                            <input
+                                type="password"
+                                id="contrasena"
+                                name="contrasena"
+                                class="input-has-leading input-has-trailing"
+                                autocomplete="current-password"
+                                placeholder="Ingrese su contraseña"
+                                required
+                            >
+                            <button
+                                type="button"
+                                id="togglePasswordButton"
+                                class="input-trailing-button"
+                                aria-label="Mostrar contraseña"
+                                aria-pressed="false"
+                            >
+                                <svg id="eyeOpenIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                </svg>
+                                <svg id="eyeClosedIcon" class="is-hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+                                    <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+                                    <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"></path>
+                                    <line x1="1" y1="1" x2="23" y2="23"></line>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="loginSubmitButton" class="button button-primary button-block login-submit-button">
+                        Iniciar sesión
+                    </button>
+                </form>
             </div>
-
-            <button type="submit" id="loginSubmitButton" class="button button-primary button-block">
-                Iniciar sesión
-            </button>
-        </form>
-
-        <footer class="login-help">
-            <p><strong>Usuarios de prueba:</strong></p>
-            <p>Administrador: <strong>admin</strong> / <strong>admin123</strong></p>
-            <p>Gestión Humana: <strong>gestionhumana</strong> / <strong>gh123</strong></p>
-        </footer>
-    </main>
+        </main>
+    </div>
 
     <script type="module" src="js/login.js"></script>
 </body>

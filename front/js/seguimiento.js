@@ -4,6 +4,7 @@ import { SessionManager } from "./session.js";
 import {
     clearAlert,
     createStatusBadge,
+    debounce,
     getTodayIsoDate,
     showAlert,
 } from "./uiFeedback.js";
@@ -474,16 +475,29 @@ export function createSeguimientoModule(globalAlertContainer) {
             loadHistoryByIncapacidad(historialIncapacidadSelect.value);
         });
 
-        filterForm.addEventListener("submit", (submitEvent) => {
-            submitEvent.preventDefault();
+        const triggerLiveList = debounce(() => {
             clearAlert(globalAlertContainer);
             loadSeguimientosList();
+        }, 250);
+
+        const triggerImmediateList = () => {
+            clearAlert(globalAlertContainer);
+            loadSeguimientosList();
+        };
+
+        filterForm.addEventListener("submit", (submitEvent) => {
+            submitEvent.preventDefault();
+            triggerImmediateList();
         });
+
+        filterForm.incapacidad_id.addEventListener("change", triggerImmediateList);
+        filterForm.estado.addEventListener("change", triggerImmediateList);
+        filterForm.fecha.addEventListener("change", triggerImmediateList);
+        filterForm.usuario_responsable.addEventListener("input", triggerLiveList);
 
         clearFiltersButton.addEventListener("click", () => {
             filterForm.reset();
-            clearAlert(globalAlertContainer);
-            loadSeguimientosList();
+            triggerImmediateList();
         });
     }
 

@@ -3,16 +3,16 @@ const USER_STORAGE_KEY = "incapacidades.auth.usuario";
 
 export const SessionManager = {
     saveSession(token, usuario) {
-        sessionStorage.setItem(TOKEN_STORAGE_KEY, token);
-        sessionStorage.setItem(USER_STORAGE_KEY, JSON.stringify(usuario));
+        localStorage.setItem(TOKEN_STORAGE_KEY, token);
+        localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(usuario));
     },
 
     getToken() {
-        return sessionStorage.getItem(TOKEN_STORAGE_KEY);
+        return localStorage.getItem(TOKEN_STORAGE_KEY) || sessionStorage.getItem(TOKEN_STORAGE_KEY);
     },
 
     getUsuario() {
-        const rawUser = sessionStorage.getItem(USER_STORAGE_KEY);
+        const rawUser = localStorage.getItem(USER_STORAGE_KEY) || sessionStorage.getItem(USER_STORAGE_KEY);
         if (!rawUser) {
             return null;
         }
@@ -30,6 +30,8 @@ export const SessionManager = {
     },
 
     clearSession() {
+        localStorage.removeItem(TOKEN_STORAGE_KEY);
+        localStorage.removeItem(USER_STORAGE_KEY);
         sessionStorage.removeItem(TOKEN_STORAGE_KEY);
         sessionStorage.removeItem(USER_STORAGE_KEY);
     },

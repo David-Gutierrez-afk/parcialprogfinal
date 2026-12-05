@@ -3,7 +3,11 @@ import { HttpClient } from "./httpClient.js";
 import {
     clearAlert,
     closeModal,
+    createAvatarElement,
     createStatusBadge,
+    createSvgIcon,
+    debounce,
+    getInitials,
     getTodayIsoDate,
     openModal,
     showAlert,
@@ -76,7 +80,7 @@ export function createEmpleadosModule(globalAlertContainer) {
         tableBody.textContent = "";
         const emptyRow = document.createElement("tr");
         const emptyCell = document.createElement("td");
-        emptyCell.colSpan = 10;
+        emptyCell.colSpan = 7;
         emptyCell.className = "table-empty-cell";
         emptyCell.textContent = message;
         emptyRow.appendChild(emptyCell);
@@ -87,6 +91,62 @@ export function createEmpleadosModule(globalAlertContainer) {
         const cell = document.createElement("td");
         cell.textContent = textValue ?? "-";
         return cell;
+    }
+
+    function createStackedCell(primaryText, secondaryText) {
+        const cell = document.createElement("td");
+        const stack = document.createElement("div");
+        stack.className = "cell-stack";
+
+        const primarySpan = document.createElement("span");
+        primarySpan.className = "cell-primary-text";
+        primarySpan.textContent = primaryText || "-";
+        stack.appendChild(primarySpan);
+
+        const secondarySpan = document.createElement("span");
+        secondarySpan.className = "cell-secondary-text";
+        secondarySpan.textContent = secondaryText || "-";
+        stack.appendChild(secondarySpan);
+
+        cell.appendChild(stack);
+        return cell;
+    }
+
+    function createEmpleadoIdentityCell(empleado) {
+        const cell = document.createElement("td");
+        const wrapper = document.createElement("div");
+        wrapper.className = "user-cell";
+
+        const initials = getInitials(empleado.nombres, empleado.apellidos);
+        wrapper.appendChild(createAvatarElement(initials, empleado.estado === "inactivo"));
+
+        const stack = document.createElement("div");
+        stack.className = "cell-stack";
+
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "cell-primary-text";
+        nameSpan.textContent = `${empleado.nombres} ${empleado.apellidos}`;
+        stack.appendChild(nameSpan);
+
+        const emailSpan = document.createElement("span");
+        emailSpan.className = "cell-secondary-text";
+        emailSpan.textContent = empleado.correo || "-";
+        stack.appendChild(emailSpan);
+
+        wrapper.appendChild(stack);
+        cell.appendChild(wrapper);
+        return cell;
+    }
+
+    function createGhostActionButton(iconName, label, variantClass, onClick) {
+        const actionButton = document.createElement("button");
+        actionButton.type = "button";
+        actionButton.className = `icon-action-button ${variantClass}`;
+        actionButton.title = label;
+        actionButton.setAttribute("aria-label", label);
+        actionButton.appendChild(createSvgIcon(iconName));
+        actionButton.addEventListener("click", onClick);
+        return actionButton;
     }
 
     function renderEmpleadosTable(empleadosList) {
@@ -102,13 +162,10 @@ export function createEmpleadosModule(globalAlertContainer) {
         empleadosList.forEach((empleado) => {
             const tableRow = document.createElement("tr");
 
-            tableRow.appendChild(createTextCell(String(empleado.id)));
-            tableRow.appendChild(createTextCell(`${empleado.nombres} ${empleado.apellidos}`));
+            tableRow.appendChild(createEmpleadoIdentityCell(empleado));
             tableRow.appendChild(createTextCell(empleado.documento));
-            tableRow.appendChild(createTextCell(empleado.correo));
             tableRow.appendChild(createTextCell(empleado.telefono));
-            tableRow.appendChild(createTextCell(empleado.cargo));
-            tableRow.appendChild(createTextCell(empleado.area));
+            tableRow.appendChild(createStackedCell(empleado.cargo, empleado.area));
             tableRow.appendChild(createTextCell(empleado.fecha_ingreso));
 
             const statusCell = document.createElement("td");
@@ -119,23 +176,30 @@ export function createEmpleadosModule(globalAlertContainer) {
             const actionsGroup = document.createElement("div");
             actionsGroup.className = "table-actions-group";
 
-            const editButton = document.createElement("button");
-            editButton.type = "button";
-            editButton.className = "button button-secondary button-small";
-            editButton.textContent = "Editar";
-            editButton.addEventListener("click", () => openEditModal(empleado));
-            actionsGroup.appendChild(editButton);
+            actionsGroup.appendChild(
+                createGhostActionButton(
+                    "edit",
+                    `Editar a ${empleado.nombres} ${empleado.apellidos}`,
+                    "icon-action-primary",
+                    () => openEditModal(empleado)
+                )
+            );
 
             const targetStatus = empleado.estado === "activo" ? "inactivo" : "activo";
-            const statusButton = document.createElement("button");
-            statusButton.type = "button";
-            statusButton.className =
-                targetStatus === "inactivo"
-                    ? "button button-danger button-small"
-                    : "button button-success button-small";
-            statusButton.textContent = targetStatus === "inactivo" ? "Inactivar" : "Activar";
-            statusButton.addEventListener("click", () => openStatusConfirmModal(empleado, targetStatus));
-            actionsGroup.appendChild(statusButton);
+            const statusIcon = targetStatus === "inactivo" ? "userX" : "userCheck";
+            const statusVariant = targetStatus === "inactivo" ? "icon-action-danger" : "icon-action-success";
+            const statusLabel = targetStatus === "inactivo"
+                ? `Inactivar a ${empleado.nombres} ${empleado.apellidos}`
+                : `Activar a ${empleado.nombres} ${empleado.apellidos}`;
+
+            actionsGroup.appendChild(
+                createGhostActionButton(
+                    statusIcon,
+                    statusLabel,
+                    statusVariant,
+                    () => openStatusConfirmModal(empleado, targetStatus)
+                )
+            );
 
             actionsCell.appendChild(actionsGroup);
             tableRow.appendChild(actionsCell);
@@ -145,7 +209,6 @@ export function createEmpleadosModule(globalAlertContainer) {
     }
 
     async function loadEmpleados() {
-        renderEmptyRow("Cargando empleados...");
         try {
             const queryString = buildQueryString();
             const responseData = await HttpClient.get(`${API_URLS.EMPLEADOS}/empleados${queryString}`);
@@ -340,8 +403,20 @@ export function createEmpleadosModule(globalAlertContainer) {
     }
 
     function bindEvents() {
+        const triggerLiveFilter = debounce(() => {
+            clearAlert(globalAlertContainer);
+            loadEmpleados();
+        }, 250);
+
         filterForm.addEventListener("submit", (submitEvent) => {
             submitEvent.preventDefault();
+            clearAlert(globalAlertContainer);
+            loadEmpleados();
+        });
+
+        filterForm.documento.addEventListener("input", triggerLiveFilter);
+        filterForm.area.addEventListener("input", triggerLiveFilter);
+        filterForm.estado.addEventListener("change", () => {
             clearAlert(globalAlertContainer);
             loadEmpleados();
         });

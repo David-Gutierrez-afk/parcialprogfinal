@@ -9,8 +9,17 @@
 <body>
     <header class="app-header">
         <div class="header-brand">
-            <h1>Corporate Solutions</h1>
-            <p>Sistema Web de Gestión de Incapacidades Médicas</p>
+            <span class="header-brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2L4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3z"></path>
+                    <path d="M12 8v8"></path>
+                    <path d="M8 12h8"></path>
+                </svg>
+            </span>
+            <div>
+                <h1>Corporate Solutions</h1>
+                <p>Sistema Web de Gestión de Incapacidades Médicas</p>
+            </div>
         </div>
 
         <div class="header-session">
@@ -25,15 +34,15 @@
     </header>
 
     <nav class="app-nav" aria-label="Módulos del sistema">
-        <button type="button" class="nav-tab is-active" data-module-tab="empleados">
+        <a href="home.html#empleados" class="nav-tab is-active" data-module-tab="empleados">
             Empleados
-        </button>
-        <button type="button" class="nav-tab" data-module-tab="incapacidades">
+        </a>
+        <a href="home.html#incapacidades" class="nav-tab" data-module-tab="incapacidades">
             Incapacidades Médicas
-        </button>
-        <button type="button" class="nav-tab" data-module-tab="seguimiento">
+        </a>
+        <a href="home.html#seguimiento" class="nav-tab" data-module-tab="seguimiento">
             Seguimiento y Trazabilidad
-        </button>
+        </a>
     </nav>
 
     <main class="app-main">
@@ -48,80 +57,118 @@
                 </div>
                 <div class="module-actions">
                     <button type="button" id="refreshEmpleadosButton" class="button button-secondary">
-                        Actualizar lista
+                        Actualizar
                     </button>
                     <button type="button" id="openCreateEmpleadoButton" class="button button-primary">
-                        Registrar empleado
+                        + Registrar empleado
                     </button>
                 </div>
             </header>
 
             <div class="kpi-grid">
-                <article class="kpi-card">
-                    <span class="kpi-label">Total mostrados</span>
-                    <strong id="kpiEmpleadosTotal" class="kpi-value">0</strong>
+                <article class="kpi-card kpi-card-teal">
+                    <div class="kpi-meta">
+                        <span class="kpi-label">Total empleados</span>
+                        <strong id="kpiEmpleadosTotal" class="kpi-value">0</strong>
+                    </div>
+                    <span class="kpi-icon-box kpi-icon-teal" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="9" cy="7" r="4"></circle>
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                        </svg>
+                    </span>
                 </article>
-                <article class="kpi-card">
-                    <span class="kpi-label">Empleados activos</span>
-                    <strong id="kpiEmpleadosActivos" class="kpi-value">0</strong>
+
+                <article class="kpi-card kpi-card-success">
+                    <div class="kpi-meta">
+                        <span class="kpi-label">Empleados activos</span>
+                        <strong id="kpiEmpleadosActivos" class="kpi-value">0</strong>
+                    </div>
+                    <span class="kpi-icon-box kpi-icon-success" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="8.5" cy="7" r="4"></circle>
+                            <polyline points="17 11 19 13 23 9"></polyline>
+                        </svg>
+                    </span>
                 </article>
-                <article class="kpi-card">
-                    <span class="kpi-label">Empleados inactivos</span>
-                    <strong id="kpiEmpleadosInactivos" class="kpi-value">0</strong>
+
+                <article class="kpi-card kpi-card-danger">
+                    <div class="kpi-meta">
+                        <span class="kpi-label">Empleados inactivos</span>
+                        <strong id="kpiEmpleadosInactivos" class="kpi-value">0</strong>
+                    </div>
+                    <span class="kpi-icon-box kpi-icon-danger" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="8.5" cy="7" r="4"></circle>
+                            <line x1="18" y1="8" x2="23" y2="13"></line>
+                            <line x1="23" y1="8" x2="18" y2="13"></line>
+                        </svg>
+                    </span>
                 </article>
             </div>
 
-            <article class="panel-card">
-                <h3 class="panel-title">Filtros de búsqueda</h3>
-                <form id="empleadosFilterForm" name="empleadosFilterForm" class="form-grid" novalidate>
-                    <div class="form-group">
-                        <label for="filtroDocumento">Documento</label>
-                        <input
-                            type="text"
-                            id="filtroDocumento"
-                            name="documento"
-                            placeholder="Ej. 1000123456"
-                        >
+            <article class="panel-card panel-card-table">
+                <div class="table-toolbar">
+                    <div class="table-toolbar-heading">
+                        <h3>Listado de empleados</h3>
+                        <span class="table-toolbar-subtitle">Búsqueda y filtrado en tiempo real</span>
                     </div>
-                    <div class="form-group">
-                        <label for="filtroArea">Área</label>
-                        <input
-                            type="text"
-                            id="filtroArea"
-                            name="area"
-                            placeholder="Ej. Tecnologia"
-                        >
-                    </div>
-                    <div class="form-group">
-                        <label for="filtroEstadoEmpleado">Estado</label>
-                        <select id="filtroEstadoEmpleado" name="estado">
+
+                    <form id="empleadosFilterForm" name="empleadosFilterForm" class="table-toolbar-controls" novalidate>
+                        <div class="toolbar-input-wrap">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="11" cy="11" r="8"></circle>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                            </svg>
+                            <input
+                                type="text"
+                                id="filtroDocumento"
+                                name="documento"
+                                class="toolbar-input"
+                                aria-label="Filtrar por documento"
+                                placeholder="Buscar documento..."
+                            >
+                        </div>
+
+                        <div class="toolbar-input-wrap">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                                <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                            </svg>
+                            <input
+                                type="text"
+                                id="filtroArea"
+                                name="area"
+                                class="toolbar-input"
+                                aria-label="Filtrar por área"
+                                placeholder="Filtrar área..."
+                            >
+                        </div>
+
+                        <select id="filtroEstadoEmpleado" name="estado" class="toolbar-select" aria-label="Filtrar por estado">
                             <option value="">Todos los estados</option>
                             <option value="activo">Activo</option>
                             <option value="inactivo">Inactivo</option>
                         </select>
-                    </div>
-                    <div class="filter-actions">
-                        <button type="submit" class="button button-primary">Buscar</button>
-                        <button type="button" id="clearEmpleadosFiltersButton" class="button button-secondary">
+
+                        <button type="button" id="clearEmpleadosFiltersButton" class="button button-ghost button-small">
                             Limpiar
                         </button>
-                    </div>
-                </form>
-            </article>
+                    </form>
+                </div>
 
-            <article class="panel-card">
-                <h3 class="panel-title">Listado de empleados</h3>
                 <div class="table-wrapper">
                     <table id="empleadosTable" class="data-table">
                         <thead>
                             <tr>
-                                <th>ID</th>
-                                <th>Nombre completo</th>
+                                <th>Empleado</th>
                                 <th>Documento</th>
-                                <th>Correo</th>
                                 <th>Teléfono</th>
-                                <th>Cargo</th>
-                                <th>Área</th>
+                                <th>Cargo / Área</th>
                                 <th>Ingreso</th>
                                 <th>Estado</th>
                                 <th>Acciones</th>
@@ -129,7 +176,7 @@
                         </thead>
                         <tbody id="empleadosTableBody">
                             <tr>
-                                <td colspan="10" class="table-empty-cell">Cargando empleados...</td>
+                                <td colspan="7" class="table-empty-cell">Cargando empleados...</td>
                             </tr>
                         </tbody>
                     </table>
@@ -146,49 +193,106 @@
                 </div>
                 <div class="module-actions">
                     <button type="button" id="refreshIncapacidadesButton" class="button button-secondary">
-                        Actualizar lista
+                        Actualizar
                     </button>
                     <button type="button" id="openCreateIncapacidadButton" class="button button-primary">
-                        Registrar incapacidad
+                        + Registrar incapacidad
                     </button>
                 </div>
             </header>
 
             <div class="kpi-grid">
-                <article class="kpi-card">
-                    <span class="kpi-label">Total mostradas</span>
-                    <strong id="kpiIncapacidadesTotal" class="kpi-value">0</strong>
+                <article class="kpi-card kpi-card-teal">
+                    <div class="kpi-meta">
+                        <span class="kpi-label">Total incapacidades</span>
+                        <strong id="kpiIncapacidadesTotal" class="kpi-value">0</strong>
+                    </div>
+                    <span class="kpi-icon-box kpi-icon-teal" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="12" y1="18" x2="12" y2="12"></line>
+                            <line x1="9" y1="15" x2="15" y2="15"></line>
+                        </svg>
+                    </span>
                 </article>
-                <article class="kpi-card">
-                    <span class="kpi-label">En revisión</span>
-                    <strong id="kpiIncapacidadesRevision" class="kpi-value">0</strong>
+
+                <article class="kpi-card kpi-card-warning">
+                    <div class="kpi-meta">
+                        <span class="kpi-label">En revisión</span>
+                        <strong id="kpiIncapacidadesRevision" class="kpi-value">0</strong>
+                    </div>
+                    <span class="kpi-icon-box kpi-icon-warning" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polyline points="12 6 12 12 16 14"></polyline>
+                        </svg>
+                    </span>
                 </article>
-                <article class="kpi-card">
-                    <span class="kpi-label">Aprobadas</span>
-                    <strong id="kpiIncapacidadesAprobadas" class="kpi-value">0</strong>
+
+                <article class="kpi-card kpi-card-success">
+                    <div class="kpi-meta">
+                        <span class="kpi-label">Aprobadas</span>
+                        <strong id="kpiIncapacidadesAprobadas" class="kpi-value">0</strong>
+                    </div>
+                    <span class="kpi-icon-box kpi-icon-success" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                        </svg>
+                    </span>
                 </article>
-                <article class="kpi-card">
-                    <span class="kpi-label">Finalizadas</span>
-                    <strong id="kpiIncapacidadesFinalizadas" class="kpi-value">0</strong>
+
+                <article class="kpi-card kpi-card-neutral">
+                    <div class="kpi-meta">
+                        <span class="kpi-label">Finalizadas</span>
+                        <strong id="kpiIncapacidadesFinalizadas" class="kpi-value">0</strong>
+                    </div>
+                    <span class="kpi-icon-box kpi-icon-neutral" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="21 8 21 21 3 21 3 8"></polyline>
+                            <rect x="1" y="3" width="22" height="5"></rect>
+                            <line x1="10" y1="12" x2="14" y2="12"></line>
+                        </svg>
+                    </span>
                 </article>
             </div>
 
-            <article class="panel-card">
-                <h3 class="panel-title">Filtros de búsqueda</h3>
-                <form id="incapacidadesFilterForm" name="incapacidadesFilterForm" class="form-grid" novalidate>
-                    <div class="form-group">
-                        <label for="filtroIncapacidadEmpleado">Empleado</label>
-                        <select id="filtroIncapacidadEmpleado" name="empleado_id">
-                            <option value="">Todos los empleados</option>
-                        </select>
+            <article class="panel-card panel-card-table">
+                <div class="table-toolbar">
+                    <div class="table-toolbar-heading">
+                        <h3>Listado de incapacidades</h3>
+                        <span class="table-toolbar-subtitle">Filtros instantáneos por empleado, fecha, estado y tipo</span>
                     </div>
-                    <div class="form-group">
-                        <label for="filtroIncapacidadFecha">Vigente en fecha</label>
-                        <input type="date" id="filtroIncapacidadFecha" name="fecha">
-                    </div>
-                    <div class="form-group">
-                        <label for="filtroIncapacidadEstado">Estado</label>
-                        <select id="filtroIncapacidadEstado" name="estado">
+
+                    <form id="incapacidadesFilterForm" name="incapacidadesFilterForm" class="table-toolbar-controls" novalidate>
+                        <div class="toolbar-input-wrap">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="11" cy="11" r="8"></circle>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                            </svg>
+                            <input
+                                type="search"
+                                id="filtroIncapacidadEmpleado"
+                                name="empleado_busqueda"
+                                list="empleadosIncapacidadesDatalist"
+                                class="toolbar-input"
+                                aria-label="Buscar empleado por nombre o documento"
+                                placeholder="Buscar empleado o doc..."
+                            >
+                            <datalist id="empleadosIncapacidadesDatalist"></datalist>
+                        </div>
+
+                        <input
+                            type="date"
+                            id="filtroIncapacidadFecha"
+                            name="fecha"
+                            class="toolbar-date"
+                            aria-label="Vigente en fecha"
+                            title="Filtrar incapacidades vigentes en esta fecha"
+                        >
+
+                        <select id="filtroIncapacidadEstado" name="estado" class="toolbar-select" aria-label="Filtrar por estado">
                             <option value="">Todos los estados</option>
                             <option value="registrada">Registrada</option>
                             <option value="en_revision">En revisión</option>
@@ -196,47 +300,36 @@
                             <option value="rechazada">Rechazada</option>
                             <option value="finalizada">Finalizada</option>
                         </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="filtroIncapacidadTipo">Tipo</label>
-                        <select id="filtroIncapacidadTipo" name="tipo">
+
+                        <select id="filtroIncapacidadTipo" name="tipo" class="toolbar-select" aria-label="Filtrar por tipo">
                             <option value="">Todos los tipos</option>
                             <option value="enfermedad_general">Enfermedad general</option>
                             <option value="accidente_laboral">Accidente laboral</option>
                             <option value="licencia_medica">Licencia médica</option>
                             <option value="incapacidad_temporal">Incapacidad temporal</option>
                         </select>
-                    </div>
-                    <div class="filter-actions">
-                        <button type="submit" class="button button-primary">Buscar</button>
-                        <button type="button" id="clearIncapacidadesFiltersButton" class="button button-secondary">
+
+                        <button type="button" id="clearIncapacidadesFiltersButton" class="button button-ghost button-small">
                             Limpiar
                         </button>
-                    </div>
-                </form>
-            </article>
+                    </form>
+                </div>
 
-            <article class="panel-card">
-                <h3 class="panel-title">Listado de incapacidades</h3>
                 <div class="table-wrapper">
                     <table id="incapacidadesTable" class="data-table">
                         <thead>
                             <tr>
-                                <th>ID</th>
                                 <th>Empleado</th>
-                                <th>Tipo</th>
-                                <th>Fecha inicio</th>
-                                <th>Fecha fin</th>
+                                <th>Tipo / Diagnóstico</th>
+                                <th>Periodo / Entidad</th>
                                 <th>Días</th>
-                                <th>Diagnóstico</th>
-                                <th>Entidad médica</th>
                                 <th>Estado</th>
                                 <th>Acciones</th>
                             </tr>
                         </thead>
                         <tbody id="incapacidadesTableBody">
                             <tr>
-                                <td colspan="10" class="table-empty-cell">Cargando incapacidades...</td>
+                                <td colspan="6" class="table-empty-cell">Cargando incapacidades...</td>
                             </tr>
                         </tbody>
                     </table>
@@ -348,18 +441,19 @@
                 </article>
             </div>
 
-            <article class="panel-card">
-                <h3 class="panel-title">Registro general de seguimientos</h3>
-                <form id="seguimientosFilterForm" name="seguimientosFilterForm" class="form-grid" novalidate>
-                    <div class="form-group">
-                        <label for="filtroSeguimientoIncapacidad">Incapacidad</label>
-                        <select id="filtroSeguimientoIncapacidad" name="incapacidad_id">
+            <article class="panel-card panel-card-table">
+                <div class="table-toolbar">
+                    <div class="table-toolbar-heading">
+                        <h3>Registro general de seguimientos</h3>
+                        <span class="table-toolbar-subtitle">Bitácora administrativa con filtrado en tiempo real</span>
+                    </div>
+
+                    <form id="seguimientosFilterForm" name="seguimientosFilterForm" class="table-toolbar-controls" novalidate>
+                        <select id="filtroSeguimientoIncapacidad" name="incapacidad_id" class="toolbar-select" aria-label="Filtrar por incapacidad">
                             <option value="">Todas las incapacidades</option>
                         </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="filtroSeguimientoEstado">Estado</label>
-                        <select id="filtroSeguimientoEstado" name="estado">
+
+                        <select id="filtroSeguimientoEstado" name="estado" class="toolbar-select" aria-label="Filtrar por estado">
                             <option value="">Todos los estados</option>
                             <option value="registrada">Registrada</option>
                             <option value="en_revision">En revisión</option>
@@ -367,27 +461,35 @@
                             <option value="rechazada">Rechazada</option>
                             <option value="finalizada">Finalizada</option>
                         </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="filtroSeguimientoUsuario">Usuario responsable</label>
+
+                        <div class="toolbar-input-wrap">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="11" cy="11" r="8"></circle>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                            </svg>
+                            <input
+                                type="text"
+                                id="filtroSeguimientoUsuario"
+                                name="usuario_responsable"
+                                class="toolbar-input"
+                                aria-label="Filtrar por responsable"
+                                placeholder="Responsable..."
+                            >
+                        </div>
+
                         <input
-                            type="text"
-                            id="filtroSeguimientoUsuario"
-                            name="usuario_responsable"
-                            placeholder="Ej. admin o gestionhumana"
+                            type="date"
+                            id="filtroSeguimientoFecha"
+                            name="fecha"
+                            class="toolbar-date"
+                            aria-label="Filtrar por fecha"
                         >
-                    </div>
-                    <div class="form-group">
-                        <label for="filtroSeguimientoFecha">Fecha</label>
-                        <input type="date" id="filtroSeguimientoFecha" name="fecha">
-                    </div>
-                    <div class="filter-actions">
-                        <button type="submit" class="button button-primary">Filtrar</button>
-                        <button type="button" id="clearSeguimientosFiltersButton" class="button button-secondary">
+
+                        <button type="button" id="clearSeguimientosFiltersButton" class="button button-ghost button-small">
                             Limpiar
                         </button>
-                    </div>
-                </form>
+                    </form>
+                </div>
 
                 <div class="table-wrapper">
                     <table id="seguimientosTable" class="data-table">
@@ -397,7 +499,7 @@
                                 <th>Incapacidad</th>
                                 <th>Fecha</th>
                                 <th>Estado</th>
-                                <th>Usuario responsable</th>
+                                <th>Responsable</th>
                                 <th>Comentario</th>
                             </tr>
                         </thead>

@@ -6,6 +6,11 @@ import { clearAlert, showAlert } from "./uiFeedback.js";
 const loginForm = document.forms.loginForm;
 const loginAlert = document.getElementById("loginAlert");
 const loginSubmitButton = document.getElementById("loginSubmitButton");
+const passwordInput = document.getElementById("contrasena");
+const togglePasswordButton = document.getElementById("togglePasswordButton");
+const eyeOpenIcon = document.getElementById("eyeOpenIcon");
+const eyeClosedIcon = document.getElementById("eyeClosedIcon");
+const forgotPasswordLink = document.getElementById("forgotPasswordLink");
 
 async function redirectIfSessionIsValid() {
     if (!SessionManager.isAuthenticated()) {
@@ -35,6 +40,28 @@ function validateLoginInputs(identificador, contrasena) {
     }
 
     return fieldErrors;
+}
+
+function handleTogglePasswordVisibility() {
+    const isCurrentlyPassword = passwordInput.type === "password";
+    passwordInput.type = isCurrentlyPassword ? "text" : "password";
+
+    eyeOpenIcon.classList.toggle("is-hidden", isCurrentlyPassword);
+    eyeClosedIcon.classList.toggle("is-hidden", !isCurrentlyPassword);
+    togglePasswordButton.setAttribute("aria-pressed", String(isCurrentlyPassword));
+    togglePasswordButton.setAttribute(
+        "aria-label",
+        isCurrentlyPassword ? "Ocultar contraseña" : "Mostrar contraseña"
+    );
+}
+
+function handleForgotPasswordClick(clickEvent) {
+    clickEvent.preventDefault();
+    showAlert(
+        loginAlert,
+        "Para restablecer su contraseña, comuníquese con Administración o Gestión Humana (admin@empresa.com).",
+        "info"
+    );
 }
 
 async function handleLoginSubmit(submitEvent) {
@@ -76,5 +103,8 @@ async function handleLoginSubmit(submitEvent) {
     }
 }
 
+togglePasswordButton.addEventListener("click", handleTogglePasswordVisibility);
+forgotPasswordLink.addEventListener("click", handleForgotPasswordClick);
 loginForm.addEventListener("submit", handleLoginSubmit);
+
 redirectIfSessionIsValid();

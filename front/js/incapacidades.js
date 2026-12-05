@@ -3,7 +3,11 @@ import { HttpClient } from "./httpClient.js";
 import {
     clearAlert,
     closeModal,
+    createAvatarElement,
     createStatusBadge,
+    createSvgIcon,
+    debounce,
+    getInitials,
     openModal,
     showAlert,
 } from "./uiFeedback.js";
@@ -30,7 +34,8 @@ export function createIncapacidadesModule(globalAlertContainer, options = {}) {
         : () => {};
 
     const filterForm = document.forms.incapacidadesFilterForm;
-    const filterEmpleadoSelect = document.getElementById("filtroIncapacidadEmpleado");
+    const filterEmpleadoInput = document.getElementById("filtroIncapacidadEmpleado");
+    const filterEmpleadoDatalist = document.getElementById("empleadosIncapacidadesDatalist");
     const clearFiltersButton = document.getElementById("clearIncapacidadesFiltersButton");
     const refreshButton = document.getElementById("refreshIncapacidadesButton");
     const openCreateButton = document.getElementById("openCreateIncapacidadButton");
@@ -71,22 +76,13 @@ export function createIncapacidadesModule(globalAlertContainer, options = {}) {
     }
 
     function populateEmpleadoSelectors(empleadosList) {
-        const previousFilterValue = filterEmpleadoSelect.value;
-        filterEmpleadoSelect.textContent = "";
-
-        const allOption = document.createElement("option");
-        allOption.value = "";
-        allOption.textContent = "Todos los empleados";
-        filterEmpleadoSelect.appendChild(allOption);
+        filterEmpleadoDatalist.textContent = "";
 
         empleadosList.forEach((empleado) => {
             const optionElement = document.createElement("option");
-            optionElement.value = String(empleado.id);
-            optionElement.textContent = `${empleado.nombres} ${empleado.apellidos} (${empleado.documento})`;
-            filterEmpleadoSelect.appendChild(optionElement);
+            optionElement.value = `${empleado.nombres} ${empleado.apellidos} (${empleado.documento})`;
+            filterEmpleadoDatalist.appendChild(optionElement);
         });
-
-        filterEmpleadoSelect.value = previousFilterValue;
     }
 
     function populateFormEmpleadoSelect(onlyActive, selectedId = "") {
@@ -125,15 +121,43 @@ export function createIncapacidadesModule(globalAlertContainer, options = {}) {
         }
     }
 
-    function buildQueryString() {
+    function resolveMatchingEmpleadoIds(searchText) {
+        const normalizedQuery = searchText.trim().toLowerCase();
+        if (!normalizedQuery) {
+            return null;
+        }
+
+        const exactMatch = cachedEmpleados.find((empleado) => {
+            const formattedOption = `${empleado.nombres} ${empleado.apellidos} (${empleado.documento})`.toLowerCase();
+            return formattedOption === normalizedQuery || String(empleado.documento).toLowerCase() === normalizedQuery;
+        });
+
+        if (exactMatch) {
+            return [Number(exactMatch.id)];
+        }
+
+        return cachedEmpleados
+            .filter((empleado) => {
+                const fullName = `${empleado.nombres} ${empleado.apellidos}`.toLowerCase();
+                const documento = String(empleado.documento || "").toLowerCase();
+                const correo = String(empleado.correo || "").toLowerCase();
+                return (
+                    fullName.includes(normalizedQuery) ||
+                    documento.includes(normalizedQuery) ||
+                    correo.includes(normalizedQuery)
+                );
+            })
+            .map((empleado) => Number(empleado.id));
+    }
+
+    function buildQueryString(matchingEmpleadoIds) {
         const params = new URLSearchParams();
-        const empleadoId = filterForm.empleado_id.value.trim();
         const fecha = filterForm.fecha.value.trim();
         const estado = filterForm.estado.value.trim();
         const tipo = filterForm.tipo.value.trim();
 
-        if (empleadoId) {
-            params.set("empleado_id", empleadoId);
+        if (Array.isArray(matchingEmpleadoIds) && matchingEmpleadoIds.length === 1) {
+            params.set("empleado_id", String(matchingEmpleadoIds[0]));
         }
         if (fecha) {
             params.set("fecha", fecha);
@@ -165,17 +189,76 @@ export function createIncapacidadesModule(globalAlertContainer, options = {}) {
         tableBody.textContent = "";
         const emptyRow = document.createElement("tr");
         const emptyCell = document.createElement("td");
-        emptyCell.colSpan = 10;
+        emptyCell.colSpan = 6;
         emptyCell.className = "table-empty-cell";
         emptyCell.textContent = message;
         emptyRow.appendChild(emptyCell);
         tableBody.appendChild(emptyRow);
     }
 
-    function createTextCell(textValue) {
+    function createStackedCell(primaryText, secondaryText) {
         const cell = document.createElement("td");
-        cell.textContent = textValue ?? "-";
+        const stack = document.createElement("div");
+        stack.className = "cell-stack";
+
+        const primarySpan = document.createElement("span");
+        primarySpan.className = "cell-primary-text";
+        primarySpan.textContent = primaryText || "-";
+        stack.appendChild(primarySpan);
+
+        const secondarySpan = document.createElement("span");
+        secondarySpan.className = "cell-secondary-text";
+        secondarySpan.textContent = secondaryText || "-";
+        stack.appendChild(secondarySpan);
+
+        cell.appendChild(stack);
         return cell;
+    }
+
+    function createEmpleadoCell(incapacidad) {
+        const cell = document.createElement("td");
+        const wrapper = document.createElement("div");
+        wrapper.className = "user-cell";
+
+        const empleado = empleadosById.get(Number(incapacidad.empleado_id));
+        const initials = empleado ? getInitials(empleado.nombres, empleado.apellidos) : "EM";
+        const fullName = empleado
+            ? `${empleado.nombres} ${empleado.apellidos}`
+            : `Empleado #${incapacidad.empleado_id}`;
+        const subline = empleado
+            ? `#${incapacidad.id} · Doc. ${empleado.documento}`
+            : `Incapacidad #${incapacidad.id}`;
+
+        wrapper.appendChild(createAvatarElement(initials, incapacidad.estado === "finalizada"));
+
+        const stack = document.createElement("div");
+        stack.className = "cell-stack";
+
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "cell-primary-text";
+        nameSpan.textContent = fullName;
+        stack.appendChild(nameSpan);
+
+        const metaSpan = document.createElement("span");
+        metaSpan.className = "cell-secondary-text";
+        metaSpan.textContent = subline;
+        stack.appendChild(metaSpan);
+
+        wrapper.appendChild(stack);
+        cell.appendChild(wrapper);
+        return cell;
+    }
+
+    function createGhostActionButton(iconName, label, variantClass, disabled, onClick) {
+        const actionButton = document.createElement("button");
+        actionButton.type = "button";
+        actionButton.className = `icon-action-button ${variantClass}`;
+        actionButton.title = label;
+        actionButton.setAttribute("aria-label", label);
+        actionButton.disabled = disabled;
+        actionButton.appendChild(createSvgIcon(iconName));
+        actionButton.addEventListener("click", onClick);
+        return actionButton;
     }
 
     function renderIncapacidadesTable(incapacidadesList) {
@@ -193,16 +276,26 @@ export function createIncapacidadesModule(globalAlertContainer, options = {}) {
             const isFinalizada = incapacidad.estado === "finalizada";
             const isRechazada = incapacidad.estado === "rechazada";
 
-            tableRow.appendChild(createTextCell(`#${incapacidad.id}`));
-            tableRow.appendChild(createTextCell(formatEmpleadoLabel(incapacidad.empleado_id)));
+            tableRow.appendChild(createEmpleadoCell(incapacidad));
             tableRow.appendChild(
-                createTextCell(TIPO_INCAPACIDAD_LABELS[incapacidad.tipo] || incapacidad.tipo)
+                createStackedCell(
+                    TIPO_INCAPACIDAD_LABELS[incapacidad.tipo] || incapacidad.tipo,
+                    incapacidad.diagnostico_general
+                )
             );
-            tableRow.appendChild(createTextCell(incapacidad.fecha_inicio));
-            tableRow.appendChild(createTextCell(incapacidad.fecha_fin));
-            tableRow.appendChild(createTextCell(`${incapacidad.dias_incapacidad} d`));
-            tableRow.appendChild(createTextCell(incapacidad.diagnostico_general));
-            tableRow.appendChild(createTextCell(incapacidad.entidad_medica));
+            tableRow.appendChild(
+                createStackedCell(
+                    `${incapacidad.fecha_inicio} → ${incapacidad.fecha_fin}`,
+                    incapacidad.entidad_medica
+                )
+            );
+
+            const daysCell = document.createElement("td");
+            const daysText = document.createElement("span");
+            daysText.className = "cell-primary-text";
+            daysText.textContent = `${incapacidad.dias_incapacidad} d`;
+            daysCell.appendChild(daysText);
+            tableRow.appendChild(daysCell);
 
             const statusCell = document.createElement("td");
             statusCell.appendChild(createStatusBadge(incapacidad.estado));
@@ -212,28 +305,37 @@ export function createIncapacidadesModule(globalAlertContainer, options = {}) {
             const actionsGroup = document.createElement("div");
             actionsGroup.className = "table-actions-group";
 
-            const editButton = document.createElement("button");
-            editButton.type = "button";
-            editButton.className = "button button-secondary button-small";
-            editButton.textContent = "Editar";
-            editButton.disabled = isFinalizada;
-            editButton.addEventListener("click", () => openEditModal(incapacidad));
-            actionsGroup.appendChild(editButton);
+            actionsGroup.appendChild(
+                createGhostActionButton(
+                    "edit",
+                    isFinalizada ? "Incapacidad finalizada (no editable)" : `Editar incapacidad #${incapacidad.id}`,
+                    "icon-action-primary",
+                    isFinalizada,
+                    () => openEditModal(incapacidad)
+                )
+            );
 
-            const finalizeButton = document.createElement("button");
-            finalizeButton.type = "button";
-            finalizeButton.className = "button button-warning button-small";
-            finalizeButton.textContent = "Finalizar";
-            finalizeButton.disabled = isFinalizada || isRechazada;
-            finalizeButton.addEventListener("click", () => openFinalizeConfirmModal(incapacidad));
-            actionsGroup.appendChild(finalizeButton);
+            actionsGroup.appendChild(
+                createGhostActionButton(
+                    "checkCircle",
+                    isFinalizada || isRechazada
+                        ? "No disponible para finalizar"
+                        : `Finalizar incapacidad #${incapacidad.id}`,
+                    "icon-action-warning",
+                    isFinalizada || isRechazada,
+                    () => openFinalizeConfirmModal(incapacidad)
+                )
+            );
 
-            const historyButton = document.createElement("button");
-            historyButton.type = "button";
-            historyButton.className = "button button-primary button-small";
-            historyButton.textContent = "Seguimiento";
-            historyButton.addEventListener("click", () => onOpenSeguimiento(incapacidad.id));
-            actionsGroup.appendChild(historyButton);
+            actionsGroup.appendChild(
+                createGhostActionButton(
+                    "history",
+                    `Ver seguimiento de incapacidad #${incapacidad.id}`,
+                    "icon-action-primary",
+                    false,
+                    () => onOpenSeguimiento(incapacidad.id)
+                )
+            );
 
             actionsCell.appendChild(actionsGroup);
             tableRow.appendChild(actionsCell);
@@ -243,15 +345,30 @@ export function createIncapacidadesModule(globalAlertContainer, options = {}) {
     }
 
     async function loadIncapacidades() {
-        renderEmptyRow("Cargando incapacidades...");
         await loadEmpleadosCatalog();
 
+        const searchText = filterEmpleadoInput.value.trim();
+        const matchingEmpleadoIds = resolveMatchingEmpleadoIds(searchText);
+
+        if (Array.isArray(matchingEmpleadoIds) && matchingEmpleadoIds.length === 0) {
+            renderIncapacidadesTable([]);
+            return;
+        }
+
         try {
-            const queryString = buildQueryString();
+            const queryString = buildQueryString(matchingEmpleadoIds);
             const responseData = await HttpClient.get(
                 `${API_URLS.INCAPACIDADES}/incapacidades${queryString}`
             );
-            const incapacidadesList = Array.isArray(responseData.data) ? responseData.data : [];
+            let incapacidadesList = Array.isArray(responseData.data) ? responseData.data : [];
+
+            if (Array.isArray(matchingEmpleadoIds) && matchingEmpleadoIds.length > 1) {
+                const allowedIds = new Set(matchingEmpleadoIds);
+                incapacidadesList = incapacidadesList.filter((item) =>
+                    allowedIds.has(Number(item.empleado_id))
+                );
+            }
+
             renderIncapacidadesTable(incapacidadesList);
         } catch (loadError) {
             renderEmptyRow("Error al consultar las incapacidades.");
@@ -455,22 +572,30 @@ export function createIncapacidadesModule(globalAlertContainer, options = {}) {
     }
 
     function bindEvents() {
-        filterForm.addEventListener("submit", (submitEvent) => {
-            submitEvent.preventDefault();
+        const triggerReload = () => {
             clearAlert(globalAlertContainer);
             loadIncapacidades();
+        };
+
+        const triggerDebouncedReload = debounce(triggerReload, 250);
+
+        filterForm.addEventListener("submit", (submitEvent) => {
+            submitEvent.preventDefault();
+            triggerReload();
         });
+
+        filterEmpleadoInput.addEventListener("input", triggerDebouncedReload);
+        filterEmpleadoInput.addEventListener("change", triggerReload);
+        filterForm.fecha.addEventListener("change", triggerReload);
+        filterForm.estado.addEventListener("change", triggerReload);
+        filterForm.tipo.addEventListener("change", triggerReload);
 
         clearFiltersButton.addEventListener("click", () => {
             filterForm.reset();
-            clearAlert(globalAlertContainer);
-            loadIncapacidades();
+            triggerReload();
         });
 
-        refreshButton.addEventListener("click", () => {
-            clearAlert(globalAlertContainer);
-            loadIncapacidades();
-        });
+        refreshButton.addEventListener("click", triggerReload);
 
         openCreateButton.addEventListener("click", openCreateModal);
         closeIncapacidadModalButton.addEventListener("click", () => closeModal(incapacidadModal));
